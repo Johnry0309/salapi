@@ -12,3 +12,11 @@ local.properties
 *.pt
 *.pth
 *.onnx
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE caches
+.idea/caches/
