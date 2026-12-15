@@ -1,0 +1,73 @@
+package com.salapi.app.accessibility
+
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
+import android.view.View
+import java.util.Locale
+
+class SpeechAndHapticsHelper(private val context: Context) {
+
+    private var tts: TextToSpeech? = null
+    private var isReady = false
+
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+        manager?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+    init {
+        tts = TextToSpeech(context.applicationContext) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("en", "PH"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.US)
+                }
+                tts?.setSpeechRate(1.0f)
+                isReady = true
+            }
+        }
+    }
+
+    fun speak(message: String, flushQueue: Boolean = true, anchorView: View? = null) {
+        if (isReady) {
+            val mode = if (flushQueue) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            tts?.speak(message, mode, null, "SALAPI_UTTERANCE")
+        }
+        anchorView?.announceForAccessibility(message)
+    }
+
+    fun vibrateConfirmation() {
+        vibratePattern(longArrayOf(0, 70))
+    }
+
+    fun vibrateCounterfeitWarning() {
+        // Three sharp pulses to alert partially visually impaired users immediately
+        vibratePattern(longArrayOf(0, 180, 90, 180, 90, 260))
+    }
+
+    private fun vibratePattern(timings: LongArray) {
+        val vib = vibrator ?: return
+        if (!vib.hasVibrator()) return
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vib.vibrate(VibrationEffect.createWaveform(timings, -1))
+        } else {
+            @Suppress("DEPRECATION")
+            vib.vibrate(timings, -1)
+        }
+    }
+
+    fun shutdown() {
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
+        isReady = false
+    }
+}

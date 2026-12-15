@@ -1,0 +1,14 @@
+﻿# Gradle & build outputs
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+
+# Large model / dataset artifacts (adjust if you want small assets tracked)
+*.tflite
+*.pt
+*.pth
+*.onnx

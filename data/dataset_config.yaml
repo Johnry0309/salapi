@@ -1,0 +1,23 @@
+dataset:
+  image_size: 224
+  splits:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+  classes:
+    - "20_paper"
+    - "50_paper"
+    - "100_paper"
+    - "200_paper"
+    - "500_paper"
+    - "1000_paper"
+    - "1000_polymer"
+    - "1_coin"
+    - "5_coin"
+    - "10_coin"
+    - "20_coin"
+
+tracking:
+  iou_threshold: 0.45
+  min_consecutive_frames: 5
+  max_missed_frames: 4
