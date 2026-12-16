@@ -1,79 +1,196 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="16dp">
+    android:background="#000000"
+    android:padding="12dp">
 
-    <androidx.camera.view.PreviewView
-        android:id="@+id/previewView"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:contentDescription="Live camera currency scanner preview"
-        app:layout_constraintBottom_toTopOf="@+id/tvStatus"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.45"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
+    <!-- Top Scanner Header -->
     <TextView
-        android:id="@+id/tvStatus"
+        android:id="@+id/tvScannerTitle"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:accessibilityLiveRegion="polite"
-        android:text="Ready to scan Philippine currency."
-        android:textSize="18sp"
+        android:gravity="center"
+        android:letterSpacing="0.06"
+        android:text="SALAPI SCANNER"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/previewView" />
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <EditText
-        android:id="@+id/etPurchaseAmount"
+    <!-- Camera Preview Container (Top Half) -->
+    <FrameLayout
+        android:id="@+id/scannerFrame"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:background="#121212"
+        app:layout_constraintBottom_toTopOf="@id/tvAuthenticityBadge"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHeight_percent="0.34"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvScannerTitle">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/previewView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="Live camera viewfinder for peso banknote scanning" />
+
+        <!-- High-Contrast Viewfinder Bracket Overlay -->
+        <View
+            android:id="@+id/viewfinderGuide"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="18dp"
+            android:background="@drawable/bg_viewfinder_bracket" />
+
+        <!-- Torch Toggle Button -->
+        <ImageButton
+            android:id="@+id/btnTorch"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="10dp"
+            android:background="#CC000000"
+            android:contentDescription="Toggle camera flashlight"
+            android:padding="12dp"
+            android:src="@android:drawable/ic_lock_idle_low_battery"
+            app:tint="#FFFF00" />
+    </FrameLayout>
+
+    <!-- Authenticity / Status Pill -->
+    <TextView
+        android:id="@+id/tvAuthenticityBadge"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="#1A1A00"
+        android:contentDescription="Currency authenticity and scanner status"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
+        android:text="READY — ALIGN BANKNOTE IN FRAME"
+        android:textColor="#FFFF00"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/scannerFrame" />
+
+    <!-- 1. Total Amount Card (Bottom Half Top) -->
+    <LinearLayout
+        android:id="@+id/cardTotalAmount"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:hint="Purchase amount in pesos (e.g. 120)"
-        android:inputType="numberDecimal"
-        android:minHeight="48dp"
+        android:background="#111111"
+        android:clickable="true"
+        android:contentDescription="Total scanned amount card"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvStatus" />
+        app:layout_constraintTop_toBottomOf="@id/tvAuthenticityBadge">
 
-    <Button
-        android:id="@+id/btnSetPurchase"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="6dp"
-        android:minHeight="48dp"
-        android:text="Set Purchase"
-        app:layout_constraintEnd_toStartOf="@+id/btnSummary"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/etPurchaseAmount" />
+        <TextView
+            android:id="@+id/tvTotalValue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="₱0.00"
+            android:textColor="#FFFF00"
+            android:textSize="40sp"
+            android:textStyle="bold" />
 
+        <TextView
+            android:id="@+id/tvTotalSubLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="TOTAL SCANNED"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTransactionSummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="No purchase set"
+            android:textColor="#E0E0E0"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 2. Speaker Button (Oversized Primary Action) -->
     <Button
-        android:id="@+id/btnSummary"
+        android:id="@+id/btnSpeakTotal"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:layout_marginTop="8dp"
-        android:minHeight="48dp"
-        android:text="Speak Summary"
+        android:layout_height="72dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="#FFFF00"
+        android:contentDescription="Speak total amount, purchase, and change"
+        android:drawableStart="@android:drawable/ic_lock_silent_mode_off"
+        android:drawablePadding="10dp"
+        android:drawableTint="#000000"
+        android:gravity="center"
+        android:paddingHorizontal="18dp"
+        android:text="SPEAK TOTAL"
+        android:textColor="#000000"
+        android:textSize="20sp"
+        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/btnSetPurchase"
-        app:layout_constraintTop_toBottomOf="@+id/etPurchaseAmount" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/cardTotalAmount" />
 
-    <Button
-        android:id="@+id/btnResetTx"
+    <!-- 3 & 4. Transact and Scan History Row (Bottom Half Bottom) -->
+    <LinearLayout
+        android:id="@+id/bottomActionsRow"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:minHeight="48dp"
-        android:text="Reset Transaction"
+        android:layout_height="72dp"
+        android:layout_marginTop="10dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:weightSum="2"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btnSetPurchase" />
+        app:layout_constraintTop_toBottomOf="@id/btnSpeakTotal">
+
+        <Button
+            android:id="@+id/btnTransact"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="#222222"
+            android:contentDescription="Transact: enter purchase amount and calculate change"
+            android:text="TRANSACT"
+            android:textColor="#FFFF00"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnHistory"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="#222222"
+            android:contentDescription="View scan history and clear or undo bills"
+            android:text="HISTORY (0)"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
