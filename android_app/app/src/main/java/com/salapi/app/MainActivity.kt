@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.text.InputType
 import android.view.View
@@ -17,6 +18,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -27,8 +29,12 @@ import com.salapi.app.tracking.CurrencySpatialTemporalTracker
 import com.salapi.app.tracking.CurrencyValues
 import com.salapi.app.tracking.TrackedItem
 import com.salapi.app.tracking.TransactionEngine
+import com.salapi.app.vision.BanknoteDetector
+import com.salapi.app.vision.PendingModelBanknoteDetector
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
@@ -44,6 +50,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnHistory: Button
 
     private lateinit var speechHelper: SpeechAndHapticsHelper
+    private lateinit var detector: BanknoteDetector
+    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var lastAnalyzedMs = 0L
+    private val minFrameIntervalMs = 120L
+
     private val tracker = CurrencySpatialTemporalTracker(
         iouThreshold = 0.45f,
         minConsecutiveFrames = 5,
@@ -96,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         speechHelper = SpeechAndHapticsHelper(this)
+        detector = PendingModelBanknoteDetector()
         bindViews()
         setupListeners()
         updateStatusBadge("READY — ALIGN BANKNOTE IN FRAME", isAlert = false)
@@ -104,6 +116,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        detector.close()
+        analysisExecutor.shutdown()
         speechHelper.shutdown()
         super.onDestroy()
     }
@@ -137,7 +151,6 @@ class MainActivity : AppCompatActivity() {
             speechHelper.speak(txEngine.summaryPrompt(), anchorView = tvTotalValue)
         }
 
-        // Long-press SPEAK TOTAL on emulator to test tracker + TTS + haptics without physical bills
         btnSpeakTotal.setOnLongClickListener {
             simulateTrackedBanknoteScan()
             true
@@ -172,13 +185,33 @@ class MainActivity : AppCompatActivity() {
                 it.surfaceProvider = previewView.surfaceProvider
             }
 
-            // Next step: attach ImageAnalysis here -> feed frame detections into onFrameDetections(...)
+            val imageAnalysis = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+                .also { analyzer ->
+                    analyzer.setAnalyzer(analysisExecutor) { imageProxy ->
+                        try {
+                            val now = SystemClock.elapsedRealtime()
+                            if (now - lastAnalyzedMs >= minFrameIntervalMs) {
+                                lastAnalyzedMs = now
+                                val detections = detector.detect(imageProxy)
+                                if (detections.isNotEmpty()) {
+                                    runOnUiThread { onFrameDetections(detections) }
+                                }
+                            }
+                        } finally {
+                            imageProxy.close()
+                        }
+                    }
+                }
+
             try {
                 cameraProvider.unbindAll()
                 camera = cameraProvider.bindToLifecycle(
                     this,
                     CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview
+                    preview,
+                    imageAnalysis
                 )
             } catch (_: Exception) {
                 updateStatusBadge("CAMERA UNAVAILABLE ON DEVICE", isAlert = true)
@@ -186,9 +219,6 @@ class MainActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    /**
-     * Feed per-frame TFLite detections (bbox, classLabel, isGenuine) into the spatial-temporal tracker.
-     */
     fun onFrameDetections(detections: List<Triple<BoundingBox, String, Boolean>>) {
         val newlyVerified = tracker.step(detections)
         for (item in newlyVerified) {
